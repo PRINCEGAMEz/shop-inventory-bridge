@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supplier-Aware Inventory Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans p-8">
+  <div class="max-w-6xl mx-auto">
+    <header class="mb-8 flex justify-between items-center">
+      <h1 class="text-3xl font-bold text-gray-900">Inventory Dashboard</h1>
+      <button onclick="fetchProducts()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded shadow">
+        Refresh Data
+      </button>
+    </header>
+
+    <div class="bg-white shadow rounded-lg overflow-hidden">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product Name</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Supplier ID</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Local Stock</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reorder Point</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Supplier Stock</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+          </tr>
+        </thead>
+        <tbody id="product-table-body" class="bg-white divide-y divide-gray-200">
+          <!-- Rows will be injected here via JS -->
+          <tr>
+            <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Loading data...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function fetchProducts() {
+      const tbody = document.getElementById('product-table-body');
+      tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Loading data...</td></tr>';
+
+      try {
+        const response = await fetch('/api/products');
+        const products = await response.json();
+
+        tbody.innerHTML = ''; // Clear loading text
+
+        if (products.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">No products found.</td></tr>';
+          return;
+        }
+
+        products.forEach(product => {
+          // Status color classes
+          let statusBadge = '';
+          if (product.status === 'Green') {
+            statusBadge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">High Local Stock</span>';
+          } else if (product.status === 'Yellow') {
+            statusBadge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Order Now (Low Local, Supplier OK)</span>';
+          } else if (product.status === 'Red') {
+            statusBadge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Critical (Low Local, Supplier Out)</span>';
+          }
+
+          // Utility to escape HTML to prevent XSS
+          const escapeHTML = (str) => {
+            if (!str) return '';
+            const p = document.createElement('p');
+            p.appendChild(document.createTextNode(str));
+            return p.innerHTML;
+          };
+
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-gray-50";
+
+          // Apply slight red background to the row if status is Red to emphasize
+          if (product.status === 'Red') {
+            tr.classList.add('bg-red-50');
+          }
+
+          tr.innerHTML = `
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${escapeHTML(product.name)}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${escapeHTML(product.supplier_id)}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${product.local_stock_count}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${product.reorder_point}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${product.supplier_available_stock}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm">${statusBadge}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (error) {
+        console.error('Error fetching products:', error);
+        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-sm text-red-500">Error loading data.</td></tr>';
+      }
+    }
+
+    // Load data on initial page load
+    document.addEventListener('DOMContentLoaded', fetchProducts);
+  </script>
+</body>
+</html>
