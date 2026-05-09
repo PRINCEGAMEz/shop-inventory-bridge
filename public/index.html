@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier-Aware Inventory Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans antialiased min-h-screen p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 flex items-center">
+                <svg class="w-8 h-8 mr-3 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                Inventory Dashboard
+            </h1>
+            <p class="text-gray-600 mt-2">Real-time overview of local stock and supplier availability.</p>
+        </header>
+
+        <main class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-200 text-sm font-medium text-gray-600">
+                            <th class="py-4 px-6">ID</th>
+                            <th class="py-4 px-6">Product Name</th>
+                            <th class="py-4 px-6">Local Stock</th>
+                            <th class="py-4 px-6">Reorder Point</th>
+                            <th class="py-4 px-6">Supplier ID</th>
+                            <th class="py-4 px-6">Supplier Stock</th>
+                            <th class="py-4 px-6">Supplier Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-table-body" class="divide-y divide-gray-200">
+                        <!-- Rows will be injected here via JS -->
+                        <tr>
+                            <td colspan="7" class="py-8 text-center text-gray-500">Loading inventory data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function fetchProducts() {
+            try {
+                const response = await fetch('/api/products');
+                if (!response.ok) throw new Error('Failed to fetch data');
+                const products = await response.json();
+                renderTable(products);
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('inventory-table-body').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-red-500">Error loading data. Please make sure the backend is running.</td>
+                    </tr>
+                `;
+            }
+        }
+
+        function getStatusText(status) {
+            switch(status) {
+                case 'Green': return 'High Local Stock';
+                case 'Yellow': return 'Order Now';
+                case 'Red': return 'Critical';
+                default: return 'Unknown';
+            }
+        }
+
+        function getStatusClasses(status) {
+            switch(status) {
+                case 'Green': return 'bg-green-100 text-green-800';
+                case 'Yellow': return 'bg-yellow-100 text-yellow-800';
+                case 'Red': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function renderTable(products) {
+            const tbody = document.getElementById('inventory-table-body');
+
+            if (products.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-gray-500">No products found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = products.map(product => `
+                <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="py-4 px-6 text-gray-500">#${product.id}</td>
+                    <td class="py-4 px-6 font-medium">${product.name}</td>
+                    <td class="py-4 px-6">
+                        <span class="${product.local_stock_count <= product.reorder_point ? 'font-bold text-red-600' : 'text-gray-700'}">
+                            ${product.local_stock_count}
+                        </span>
+                    </td>
+                    <td class="py-4 px-6 text-gray-500">${product.reorder_point}</td>
+                    <td class="py-4 px-6 text-gray-500 text-sm">${product.supplier_id}</td>
+                    <td class="py-4 px-6 text-gray-700">${product.supplier_available_stock}</td>
+                    <td class="py-4 px-6">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusClasses(product.status)}">
+                            ${getStatusText(product.status)}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', fetchProducts);
+    </script>
+</body>
+</html>

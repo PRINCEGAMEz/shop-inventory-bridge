@@ -1,0 +1,3 @@
+Connection to SQLite has been established successfully.
+Database already contains products. Skipping seeding.
+Server is running on port 3000
